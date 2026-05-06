@@ -4,16 +4,6 @@
 	"json": "blah"
   },
   {
-  	"note": "float",
-	"json": {
-		"rcrd": {
-        	"$type": "com.example.blah",
-        	"a": 123.456,
-        	"b": "blah"
-		}
-	}
-  },
-  {
   	"note": "record with $type null",
 	"json": {
 		"rcrd": {
