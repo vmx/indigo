@@ -1,6 +1,7 @@
 package atdata
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 
@@ -23,9 +24,12 @@ func UnmarshalJSON(b []byte) (map[string]any, error) {
 	if len(b) > MAX_JSON_RECORD_SIZE {
 		return nil, fmt.Errorf("exceeded max JSON record size: %d", len(b))
 	}
+	dec := json.NewDecoder(bytes.NewReader(b))
+	// Preserve the original numeric literal so parseAtom can distinguish
+	// integers (digit-only) from floats per the atproto data model.
+	dec.UseNumber()
 	var rawObj map[string]any
-	err := json.Unmarshal(b, &rawObj)
-	if err != nil {
+	if err := dec.Decode(&rawObj); err != nil {
 		return nil, err
 	}
 	out, err := parseObject(rawObj)
@@ -94,6 +98,8 @@ func forCBOR(obj map[string]any) map[string]any {
 			out[k] = cid.Cid(v)
 		case Bytes:
 			out[k] = []byte(v)
+		case Float:
+			out[k] = float64(v)
 		case Blob:
 			out[k] = map[string]any{
 				"$type":    "blob",
@@ -126,6 +132,8 @@ func forCBORArray(arr []any) []any {
 			out[i] = cid.Cid(v)
 		case Bytes:
 			out[i] = []byte(v)
+		case Float:
+			out[i] = float64(v)
 		case Blob:
 			out[i] = map[string]any{
 				"$type":    "blob",

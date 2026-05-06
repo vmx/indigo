@@ -29,6 +29,8 @@ func defType(sd *lexicon.SchemaDef) (string, error) {
 		return "boolean", nil
 	case lexicon.SchemaInteger:
 		return "integer", nil
+	case lexicon.SchemaFloat:
+		return "float", nil
 	case lexicon.SchemaString:
 		return "string", nil
 	case lexicon.SchemaBytes:
@@ -75,6 +77,8 @@ func defDescription(sd *lexicon.SchemaDef) string {
 	case lexicon.SchemaBoolean:
 		desc = v.Description
 	case lexicon.SchemaInteger:
+		desc = v.Description
+	case lexicon.SchemaFloat:
 		desc = v.Description
 	case lexicon.SchemaString:
 		desc = v.Description

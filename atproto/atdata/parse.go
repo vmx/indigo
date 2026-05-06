@@ -3,17 +3,32 @@ package atdata
 import (
 	"encoding"
 	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"reflect"
+	"strings"
 
 	"github.com/ipfs/go-cid"
 )
 
-func parseFloat(f float64) (int64, error) {
-	if f != float64(int64(f)) {
-		return 0, fmt.Errorf("number is not a safe integer: %f", f)
+// parseJSONNumber decides whether a JSON number literal (preserved by
+// json.Decoder.UseNumber) should be modeled as an atproto integer or float.
+// Per the atproto data model, integers are digit-only literals; anything with
+// a decimal point or exponent is a float.
+func parseJSONNumber(n json.Number) (any, error) {
+	s := string(n)
+	if strings.ContainsAny(s, ".eE") {
+		f, err := n.Float64()
+		if err != nil {
+			return nil, fmt.Errorf("invalid float literal %q: %w", s, err)
+		}
+		return Float(f), nil
 	}
-	return int64(f), nil
+	i, err := n.Int64()
+	if err != nil {
+		return nil, fmt.Errorf("invalid integer literal %q: %w", s, err)
+	}
+	return i, nil
 }
 
 func parseAtom(atom any) (any, error) {
@@ -32,10 +47,14 @@ func parseAtom(atom any) (any, error) {
 		return int64(v), nil
 	case *int:
 		return int64(*v), nil
+	case json.Number:
+		return parseJSONNumber(v)
+	case Float:
+		return v, nil
 	case float64:
-		return parseFloat(v)
+		return Float(v), nil
 	case *float64:
-		return parseFloat(*v)
+		return Float(*v), nil
 	case string:
 		if len(v) > MAX_RECORD_STRING_LEN {
 			return nil, fmt.Errorf("string too long: %d", len(v))
@@ -180,19 +199,19 @@ func parseBlob(obj map[string]any) (*Blob, error) {
 		return nil, fmt.Errorf("blobs expected to have $type=blob")
 	}
 	var size int64
-	var err error
 	switch v := obj["size"].(type) {
 	case int:
 		size = int64(v)
 	case int64:
 		size = v
-	case float64:
-		size, err = parseFloat(v)
+	case json.Number:
+		i, err := v.Int64()
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("blob 'size' must be an integer: %w", err)
 		}
+		size = i
 	default:
-		return nil, fmt.Errorf("blob 'size' missing or not a number")
+		return nil, fmt.Errorf("blob 'size' missing or not an integer")
 	}
 	mimeType, ok := obj["mimeType"].(string)
 	if !ok {
