@@ -61,6 +61,8 @@ func validateData(cat Catalog, def any, d any, flags ValidateFlags) error {
 		return v.Validate(d)
 	case SchemaInteger:
 		return v.Validate(d)
+	case SchemaFloat:
+		return v.Validate(d)
 	case SchemaString:
 		return v.Validate(d, flags)
 	case SchemaBytes:

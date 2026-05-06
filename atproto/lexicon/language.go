@@ -37,6 +37,8 @@ func (s *SchemaDef) CheckSchema() error {
 		return v.CheckSchema()
 	case SchemaInteger:
 		return v.CheckSchema()
+	case SchemaFloat:
+		return v.CheckSchema()
 	case SchemaString:
 		return v.CheckSchema()
 	case SchemaBytes:
@@ -75,7 +77,7 @@ func (s *SchemaDef) IsPrimary() bool {
 
 func (s *SchemaDef) IsConcrete() bool {
 	switch s.Inner.(type) {
-	case SchemaBoolean, SchemaInteger, SchemaString, SchemaBytes, SchemaCIDLink, SchemaBlob:
+	case SchemaBoolean, SchemaInteger, SchemaFloat, SchemaString, SchemaBytes, SchemaCIDLink, SchemaBlob:
 		return true
 	}
 	return false
@@ -246,6 +248,13 @@ func (s *SchemaDef) UnmarshalJSON(b []byte) error {
 		return nil
 	case "integer":
 		v := new(SchemaInteger)
+		if err = json.Unmarshal(b, v); err != nil {
+			return err
+		}
+		s.Inner = *v
+		return nil
+	case "float":
+		v := new(SchemaFloat)
 		if err = json.Unmarshal(b, v); err != nil {
 			return err
 		}
@@ -667,6 +676,50 @@ func (s *SchemaInteger) Validate(d any) error {
 		inEnum := slices.Contains(s.Enum, v)
 		if !inEnum {
 			return fmt.Errorf("integer val not in required enum: %d", v)
+		}
+	}
+	return nil
+}
+
+type SchemaFloat struct {
+	Type        string    `json:"type"` // "float"
+	Description *string   `json:"description,omitempty"`
+	Minimum     *float64  `json:"minimum,omitempty"`
+	Maximum     *float64  `json:"maximum,omitempty"`
+	Enum        []float64 `json:"enum,omitempty"`
+	Default     *float64  `json:"default,omitempty"`
+	Const       *float64  `json:"const,omitempty"`
+}
+
+func (s *SchemaFloat) CheckSchema() error {
+	if s.Type != "float" {
+		return fmt.Errorf("expected 'float' schema")
+	}
+	if s.Default != nil && s.Const != nil {
+		return fmt.Errorf("schema can't have both 'default' and 'const'")
+	}
+	if s.Minimum != nil && s.Maximum != nil && *s.Maximum < *s.Minimum {
+		return fmt.Errorf("schema max < min")
+	}
+	return nil
+}
+
+func (s *SchemaFloat) Validate(d any) error {
+	f, ok := d.(atdata.Float)
+	if !ok {
+		return fmt.Errorf("expected a float")
+	}
+	v := float64(f)
+	if s.Const != nil && v != *s.Const {
+		return fmt.Errorf("float val didn't match constant (%v): %v", *s.Const, v)
+	}
+	if (s.Minimum != nil && v < *s.Minimum) || (s.Maximum != nil && v > *s.Maximum) {
+		return fmt.Errorf("float val outside specified range: %v", v)
+	}
+	if len(s.Enum) != 0 {
+		inEnum := slices.Contains(s.Enum, v)
+		if !inEnum {
+			return fmt.Errorf("float val not in required enum: %v", v)
 		}
 	}
 	return nil

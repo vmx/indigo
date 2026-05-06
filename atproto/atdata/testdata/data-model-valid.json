@@ -20,6 +20,26 @@
 	}
   },
   {
+  	"note": "float with fractional part",
+	"json": {
+		"rcrd": {
+        	"$type": "com.example.blah",
+        	"a": 123.456,
+        	"b": "blah"
+		}
+	}
+  },
+  {
+  	"note": "float in scientific notation",
+	"json": {
+		"rcrd": {
+        	"$type": "com.example.blah",
+        	"a": 1.5e2,
+        	"b": "blah"
+		}
+	}
+  },
+  {
   	"note": "empty list and object",
 	"json": {
 		"rcrd": {

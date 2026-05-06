@@ -150,7 +150,7 @@ func (gen *CodeGenerator) WriteType(ft *FlatType) error {
 		// pass for Go codegen
 	case lexicon.SchemaToken:
 		// TODO: pass for now; could be a var/const?
-	case lexicon.SchemaString, lexicon.SchemaInteger, lexicon.SchemaBoolean, lexicon.SchemaUnknown:
+	case lexicon.SchemaString, lexicon.SchemaInteger, lexicon.SchemaFloat, lexicon.SchemaBoolean, lexicon.SchemaUnknown:
 		// skip
 	case lexicon.SchemaObject:
 		if gen.Config.RegisterLexiconTypeID && ft.DefName == "main" && len(ft.Path) == 0 {
@@ -191,6 +191,12 @@ func (gen *CodeGenerator) fieldType(fname string, def *lexicon.SchemaDef, option
 			return "*int64", nil
 		} else {
 			return "int64", nil
+		}
+	case lexicon.SchemaFloat:
+		if optional {
+			return "*float64", nil
+		} else {
+			return "float64", nil
 		}
 	case lexicon.SchemaString:
 		if optional {
@@ -262,6 +268,8 @@ func (gen *CodeGenerator) fieldType(fname string, def *lexicon.SchemaDef, option
 				return ptr + "string", nil
 			case "integer":
 				return ptr + "int64", nil
+			case "float":
+				return ptr + "float64", nil
 			case "boolean":
 				return ptr + "bool", nil
 			// TODO: "unknown", "ref", "token", etc
